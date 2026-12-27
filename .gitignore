@@ -1,0 +1,13 @@
+f1_cache/
+f1_vectorstore/
+__pycache__/
+*.pyc
+.env
+*.log
+venv/
+.venv/
+dist/
+*.egg-info/
+task_status.json
+.pytest_cache/
+
