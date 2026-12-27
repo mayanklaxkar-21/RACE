@@ -218,10 +218,13 @@ if ml_results is None:
     ml_results = train_podium_models(dataset_df)
 
 if session_info.get("is_fallback"):
-    st.warning(
-        f"{session_info.get('fallback_reason', 'Live FastF1 data unavailable.')} "
-        f"Showing bundled fallback session: **{session_info['year']} {session_info['event_name']}**."
-    )
+    if session_info.get("is_exact_bundled"):
+        st.info(session_info.get("fallback_reason"))
+    else:
+        st.warning(
+            f"{session_info.get('fallback_reason', 'Live FastF1 data unavailable.')} "
+            f"Showing bundled fallback session: **{session_info['year']} {session_info['event_name']}**."
+        )
 
 drivers_df = session_info["drivers_df"]
 weather = session_info.get("weather")

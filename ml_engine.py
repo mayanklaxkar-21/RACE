@@ -217,22 +217,31 @@ def load_fastf1_session(year: int = 2024, grand_prix: str = "Bahrain", session_t
                 "PodiumFinish": 1 if (int(pos) <= 3 and str(res.get("Status", "")) != "Disqualified") else 0,
             })
 
-    # If live data could not be loaded, return bundled data WITHOUT relabeling its Event/Season.
+    # If live data could not be loaded, try exact match in bundled CSV before falling back to Bahrain.
+    is_exact_bundled = False
     if not driver_rows:
         is_fallback = True
         if not fallback_reason:
             fallback_reason = f"No driver results returned for {year} {grand_prix}."
         if os.path.exists(DEFAULT_DATASET_CSV):
             df_all = pd.read_csv(DEFAULT_DATASET_CSV)
-            first_event = str(df_all["Event"].iloc[0])
-            drivers_df = df_all[df_all["Event"] == first_event].copy()
+            expected_event = GRAND_PRIX_MAPPING.get(grand_prix, f"{clean_gp} Grand Prix")
+            exact = df_all[(df_all["Season"] == year) & (df_all["Event"] == expected_event)]
+            if not exact.empty:
+                target_event = expected_event
+                drivers_df = exact.copy()
+                is_exact_bundled = True
+                fallback_reason = f"Using bundled offline dataset for {year} {target_event} (live FastF1 API unavailable)."
+            else:
+                target_event = str(df_all["Event"].iloc[0])
+                drivers_df = df_all[df_all["Event"] == target_event].copy()
             if "HeadshotUrl" not in drivers_df.columns:
                 drivers_df["HeadshotUrl"] = ""
-            event_name = first_event
+            event_name = target_event
             year = int(drivers_df["Season"].iloc[0])
             if os.path.exists(DEFAULT_LAPS_CSV):
                 all_laps = pd.read_csv(DEFAULT_LAPS_CSV)
-                laps = all_laps[all_laps["Event"] == first_event].copy()
+                laps = all_laps[all_laps["Event"] == target_event].copy()
         else:
             drivers_df = pd.DataFrame()
     else:
@@ -246,6 +255,7 @@ def load_fastf1_session(year: int = 2024, grand_prix: str = "Bahrain", session_t
         "laps_df": laps,
         "weather": weather,
         "is_fallback": is_fallback,
+        "is_exact_bundled": is_exact_bundled,
         "fallback_reason": fallback_reason,
     }
 
